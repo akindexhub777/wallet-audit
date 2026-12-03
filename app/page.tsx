@@ -36,8 +36,8 @@ export default function HomePage() {
               </h2>
               <p className="mt-4 text-zinc-400 max-w-xl mx-auto leading-relaxed">
                 Paste an address and describe the rules in plain English.
-                GenLayer validators fetch real transactions and judge each one
-                with AI consensus.
+                The app fetches real on-chain transactions, then GenLayer
+                validators judge each one against your mandate with AI consensus.
               </p>
             </div>
 
@@ -50,7 +50,7 @@ export default function HomePage() {
                 {
                   step: "01",
                   title: "Real data",
-                  desc: "We pull actual on-chain transactions from public RPCs and explorers.",
+                  desc: "The interface pulls actual on-chain transactions from public RPCs and explorers, then submits them for judgment.",
                 },
                 {
                   step: "02",
@@ -60,7 +60,7 @@ export default function HomePage() {
                 {
                   step: "03",
                   title: "GenLayer consensus",
-                  desc: "Multiple validators independently judge with LLMs. Subjective but decentralized.",
+                  desc: "Multiple validators independently judge with LLMs (prompt_comparative). Score is computed in code.",
                 },
               ].map((item) => (
                 <div
