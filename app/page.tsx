@@ -93,7 +93,7 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-zinc-900 py-8 text-center text-xs text-zinc-600">
-        Wallet Audit · Built on GenLayer Intelligent Contracts · Idea #2
+        Wallet Audit · Built on GenLayer Intelligent Contracts ·
       </footer>
     </div>
   );
