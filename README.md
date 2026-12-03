@@ -2,14 +2,27 @@
 
 **AI-powered on-chain wallet mandate compliance** — built on GenLayer Intelligent Contracts.
 
-Paste any EVM address + a natural-language mandate. The app fetches real transactions and GenLayer validators (or a high-quality local judge in MVP mode) decide for each tx: **compliant**, **borderline**, or **violation**.
+Paste any EVM address + a natural-language mandate. The frontend fetches real transactions; GenLayer validators judge each one: **compliant**, **borderline**, or **violation**.
 
-## Why this project?
+## Architecture (honest)
 
-- Real on-chain data (not simulated)
-- Subjective judgment that normal smart contracts cannot do
-- Perfect showcase of GenLayer's equivalence-principle + LLM validators
-- Clean Next.js frontend with MetaMask connection
+1. **Frontend** pulls recent txs from public RPCs / explorers (`/api/txs`).
+2. User submits `wallet + mandate + transactions_json` to the Intelligent Contract.
+3. Validators run an LLM independently (`prompt_comparative` — semantic agreement, not byte-identical JSON).
+4. **Score and summary are computed in code** after consensus (not by the LLM).
+5. Each audit is tied to the **submitter address** (`get_latest_audit_by_sender`).
+
+> Note: the contract trusts the `transactions_json` it receives. A future upgrade can fetch txs inside validators via `gl.nondet.web.get` for fully trustless data.
+
+## Contract fixes (v0.2+)
+
+| Issue | Fix |
+|-------|-----|
+| `strict_eq` on LLM text → consensus fails | `prompt_comparative` on verdict lists |
+| Score written by LLM | Deterministic score in Python |
+| Prompt injection via mandate/txs | `<untrusted_...>` delimiters |
+| Shared global latest audit | Per-sender storage + getters |
+| No input validation | Address / length / JSON / max 25 txs |
 
 ## Stack
 
@@ -33,26 +46,34 @@ Open http://localhost:3000
 ## Deploy the Intelligent Contract
 
 1. Go to [GenLayer Studio](https://studio.genlayer.com)
-2. Create an account and fund it with the faucet (💧)
+2. Create an account and fund it with the faucet
 3. Paste the content of `contracts/WalletAudit.py`
 4. Deploy
-5. Copy the contract address into `.env.local`:
+5. Set the address:
 
 ```env
 NEXT_PUBLIC_CONTRACT_ADDRESS=0xYourDeployedAddress
 ```
 
-When the address is set, the `/api/audit` route can be upgraded to call `submit_audit` on-chain instead of the local heuristic.
+Public methods:
+
+- `submit_audit(wallet, mandate, transactions_json) -> u256` (audit id)
+- `get_audit(index)`
+- `get_audit_ids_by_sender(sender)`
+- `get_latest_audit_by_sender(sender)`
+- `get_audit_count()`
+
+If Studio rejects `-> u256` on `submit_audit`, remove the return annotation; the id is still available via `get_audit_ids_by_sender`.
 
 ## Project structure
 
 ```
 contracts/
-  WalletAudit.py          # GenLayer Intelligent Contract
+  WalletAudit.py          # GenLayer Intelligent Contract (fixed)
 app/
   page.tsx                # Main UI
   api/txs/route.ts        # Fetch real transactions
-  api/audit/route.ts      # Run the audit (heuristic → later GenLayer)
+  api/audit/route.ts      # Local heuristic judge (MVP fallback)
 components/
   Header.tsx
   AuditForm.tsx
