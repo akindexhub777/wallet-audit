@@ -24,10 +24,10 @@ export const GENLAYER_CHAIN = {
   },
 } as const;
 
-// Deployed WalletAudit Intelligent Contract on GenLayer Studio
+// Deployed WalletAudit Intelligent Contract on GenLayer Studio (v0.2 fixed)
 export const CONTRACT_ADDRESS =
   (process.env.NEXT_PUBLIC_CONTRACT_ADDRESS as `0x${string}`) ||
-  ("0xAF85dCbE19515075Bde48ea32471d696381d01B6" as `0x${string}`);
+  ("0x6eF055757584F04de4C75612B386cEa14BB702D9" as `0x${string}`);
 
 export type TxSummary = {
   hash: string;
