@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid address" }, { status: 400 });
     }
 
-    const res = await fetch`${BLOCKSCOUT}/api/v2/addresses/${address}/transactions`, {
+    const res = await fetch(`${BLOCKSCOUT}/api/v2/addresses/${address}/transactions`, {
       headers: { accept: "application/json" },
       cache: "no-store",
     });

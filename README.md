@@ -73,7 +73,7 @@ contracts/
 app/
   page.tsx                # Main UI
   api/txs/route.ts        # Fetch real transactions
-  api/audit/route.ts      # Local heuristic judge (MVP fallback)
+  (api/audit removed: the audit now runs on the GenLayer contract)
 components/
   Header.tsx
   AuditForm.tsx
@@ -81,6 +81,7 @@ components/
   WalletProvider.tsx
 lib/
   genlayer.ts             # Chain config + types
+  auditClient.ts          # Signs with MetaMask, calls the contract, reads the report
 ```
 
 ## Mandate examples
