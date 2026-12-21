@@ -26,12 +26,9 @@ function buildPayload(transactions: TxSummary[]): { json: string; used: TxSummar
     const json = JSON.stringify(
       used.map((t) => ({
         hash: t.hash,
-        from: t.from,
         to: t.to,
         value_eth: t.value,
-        method: t.method,
         description: t.description,
-        timestamp: t.timestamp,
       }))
     );
     if (json.length <= MAX_TX_JSON) return { json, used };

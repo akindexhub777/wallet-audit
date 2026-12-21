@@ -3,7 +3,7 @@ import type { TxSummary } from "@/lib/genlayer";
 
 // Public Blockscout API for Ethereum mainnet (no API key needed).
 const BLOCKSCOUT = process.env.BLOCKSCOUT_URL || "https://eth.blockscout.com";
-const MAX_TX = 15;
+const MAX_TX = 5;
 
 function short(addr: string) {
   return addr ? `${addr.slice(0, 8)}…${addr.slice(-4)}` : "unknown";
