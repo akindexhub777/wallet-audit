@@ -2,7 +2,6 @@
 
 import { createClient } from "genlayer-js";
 import { studionet } from "genlayer-js/chains";
-import { TransactionStatus } from "genlayer-js/types";
 import { CONTRACT_ADDRESS } from "./genlayer";
 import type { AuditReport, AuditedTx, AuditVerdict, TxSummary } from "./genlayer";
 
@@ -26,18 +25,41 @@ function buildPayload(transactions: TxSummary[]): { json: string; used: TxSummar
     const json = JSON.stringify(
       used.map((t) => ({
         hash: t.hash,
-        from: t.from,
         to: t.to,
         value_eth: t.value,
-        method: t.method,
         description: t.description,
-        timestamp: t.timestamp,
       }))
     );
     if (json.length <= MAX_TX_JSON) return { json, used };
     used = used.slice(0, -1);
   }
   throw new Error("Transactions data is too large to audit.");
+}
+
+// GenLayer Studio now requires every transaction to carry fees (genlayer-js >= 2).
+// The fee deposit is taken from the sender balance, so a test account is topped up first.
+async function estimateFees(client: any, args: string[]): Promise<any | undefined> {
+  if (typeof client.estimateTransactionFeesForWrite !== "function") return undefined;
+  const est = await client.estimateTransactionFeesForWrite({
+    address: CONTRACT_ADDRESS,
+    functionName: "submit_audit",
+    args,
+  });
+  const fees: any = { distribution: est.distribution, feeValue: est.feeValue };
+  if (est.messageAllocations) fees.messageAllocations = est.messageAllocations;
+  return fees;
+}
+
+async function topUp(account: string, needed: bigint): Promise<void> {
+  try {
+    await fetch("/api/fund", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address: account, needed: needed.toString() }),
+    });
+  } catch {
+    // best effort: if funding fails, the transaction itself will report the problem
+  }
 }
 
 export async function runOnChainAudit(params: {
@@ -49,28 +71,37 @@ export async function runOnChainAudit(params: {
 }): Promise<AuditReport> {
   const { account, wallet, mandate, transactions, onStep } = params;
   const { json, used } = buildPayload(transactions);
+  const args = [wallet, mandate, json];
 
   // Passing the connected address makes genlayer-js sign through MetaMask.
-  const client = createClient({
+  const client: any = createClient({
     chain: studionet,
-    account: account as `0x${string}`,
+    account: account as any,
   });
+
+  const fees = await estimateFees(client, args);
+  if (fees && fees.feeValue) {
+    await topUp(account, BigInt(fees.feeValue));
+  }
 
   onStep?.("signing");
   const txHash = await client.writeContract({
     address: CONTRACT_ADDRESS,
     functionName: "submit_audit",
-    args: [wallet, mandate, json],
+    args,
     value: BigInt(0),
+    ...(fees ? { fees } : {}),
   });
 
   onStep?.("judging");
-  await client.waitForTransactionReceipt({
+  const receipt = await client.waitForTransactionReceipt({
     hash: txHash,
-    status: TransactionStatus.ACCEPTED,
+    waitUntil: "decided",
     retries: 120,
-    interval: 5000,
   });
+  if (receipt?.txExecutionResultName === "FINISHED_WITH_ERROR") {
+    throw new Error("The contract rejected this audit. Check the address and the mandate, then retry.");
+  }
 
   const raw = await client.readContract({
     address: CONTRACT_ADDRESS,

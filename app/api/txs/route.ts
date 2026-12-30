@@ -1,12 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { TxSummary } from "@/lib/genlayer";
 
-// Public Blockscout API for Ethereum mainnet (no API key needed).
+// Public Blockscout API for Ethereum mainnet.
+// Optional: set BLOCKSCOUT_API_KEY in Vercel to get higher limits.
 const BLOCKSCOUT = process.env.BLOCKSCOUT_URL || "https://eth.blockscout.com";
+const API_KEY = process.env.BLOCKSCOUT_API_KEY || "";
 const MAX_TX = 15;
+const MAX_ATTEMPTS = 3;
 
 function short(addr: string) {
-  return addr ? `${addr.slice(0, 8)}…${addr.slice(-4)}` : "unknown";
+  return addr ? addr.slice(0, 8) + "…" + addr.slice(-4) : "unknown";
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Calls the explorer and retries a few times when it answers 403 / 429 / 5xx.
+async function fetchFromExplorer(address: string): Promise<Response> {
+  let url = BLOCKSCOUT + "/api/v2/addresses/" + address + "/transactions";
+  if (API_KEY) {
+    url += "?apikey=" + encodeURIComponent(API_KEY);
+  }
+
+  let last: Response | null = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const res = await fetch(url, {
+      headers: {
+        accept: "application/json",
+        "user-agent": "WalletAudit/1.0 (+https://wallet-audit-rho.vercel.app)",
+      },
+      next: { revalidate: 300 }, // cache each address for 5 minutes
+    });
+    last = res;
+    const retryable = res.status === 403 || res.status === 429 || res.status >= 500;
+    if (!retryable) return res;
+    if (attempt < MAX_ATTEMPTS) {
+      await sleep(800 * attempt);
+    }
+  }
+  return last as Response;
 }
 
 export async function POST(req: NextRequest) {
@@ -18,10 +51,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid address" }, { status: 400 });
     }
 
-    const res = await fetch(`${BLOCKSCOUT}/api/v2/addresses/${address}/transactions`, {
-      headers: { accept: "application/json" },
-      cache: "no-store",
-    });
+    const res = await fetchFromExplorer(address);
 
     if (res.status === 404) {
       return NextResponse.json(
@@ -35,9 +65,18 @@ export async function POST(req: NextRequest) {
         { status: 429 }
       );
     }
+    if (res.status === 403) {
+      return NextResponse.json(
+        {
+          error:
+            "The explorer refused the request (403). Please retry in a minute. If it keeps happening, add a BLOCKSCOUT_API_KEY in the server settings.",
+        },
+        { status: 502 }
+      );
+    }
     if (!res.ok) {
       return NextResponse.json(
-        { error: `Explorer error (${res.status}). Please retry.` },
+        { error: "Explorer error (" + res.status + "). Please retry." },
         { status: 502 }
       );
     }
@@ -64,8 +103,12 @@ export async function POST(req: NextRequest) {
       const method = tx.method ? String(tx.method) : undefined;
       const failed = tx.status === "error" ? " [failed]" : "";
       const description =
-        `${valueEth.toFixed(4)} ETH ${outgoing ? "sent to" : "received from"} ${label}` +
-        (method ? ` (${method})` : "") +
+        valueEth.toFixed(4) +
+        " ETH " +
+        (outgoing ? "sent to" : "received from") +
+        " " +
+        label +
+        (method ? " (" + method + ")" : "") +
         failed;
 
       return {
