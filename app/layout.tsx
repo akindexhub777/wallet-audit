@@ -8,7 +8,8 @@ export const metadata: Metadata = {
     "AI-powered on-chain wallet mandate compliance. Real transactions judged against natural language rules by GenLayer validators.",
   openGraph: {
     title: "Wallet Audit",
-    description: "Audit any EVM wallet against a natural-language mandate using GenLayer Intelligent Contracts.",
+    description:
+      "Audit any EVM wallet against a natural-language mandate using GenLayer Intelligent Contracts.",
   },
 };
 
@@ -19,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <body className="antialiased min-h-screen bg-frontier-bg text-frontier-silver">
         <WalletProvider>{children}</WalletProvider>
       </body>
     </html>
