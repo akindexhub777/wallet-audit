@@ -18,9 +18,9 @@ type Step = "idle" | "fetching" | "signing" | "judging";
 
 const STEP_LABEL: Record<Step, string> = {
   idle: "",
-  fetching: "Fetching real transactions…",
-  signing: "Confirm the transaction in MetaMask…",
-  judging: "GenLayer validators judging (this can take a minute or two)…",
+  fetching: "Fetching real transactions\u2026",
+  signing: "Confirm the transaction in MetaMask\u2026",
+  judging: "GenLayer validators judging (this can take a minute or two)\u2026",
 };
 
 export function AuditForm({ onReport }: Props) {
@@ -91,20 +91,22 @@ export function AuditForm({ onReport }: Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
-        <label className="mb-1.5 block text-sm font-medium text-zinc-300">Wallet to audit</label>
+        <label className="mb-2 block text-[11px] font-medium tracking-[0.12em] uppercase text-frontier-muted">
+          Wallet to audit
+        </label>
         <div className="flex gap-2">
           <input
             type="text"
             value={walletAddress}
             onChange={(e) => setWalletAddress(e.target.value)}
-            placeholder="0x…"
-            className="flex-1 rounded-lg border border-zinc-700 bg-zinc-900/80 px-4 py-2.5 font-mono text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+            placeholder="0x\u2026"
+            className="input-frontier flex-1 px-4 py-3 font-mono text-sm"
           />
           {isConnected && (
             <button
               type="button"
               onClick={useMyWallet}
-              className="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-700 transition whitespace-nowrap"
+              className="btn-ghost px-3 py-2 text-[10px] whitespace-nowrap"
             >
               Use mine
             </button>
@@ -113,23 +115,23 @@ export function AuditForm({ onReport }: Props) {
       </div>
 
       <div>
-        <label className="mb-1.5 block text-sm font-medium text-zinc-300">
-          Mandate <span className="font-normal text-zinc-500">(natural language rules)</span>
+        <label className="mb-2 block text-[11px] font-medium tracking-[0.12em] uppercase text-frontier-muted">
+          Mandate <span className="normal-case tracking-normal font-normal opacity-70">(natural language)</span>
         </label>
         <textarea
           value={mandate}
           onChange={(e) => setMandate(e.target.value)}
           rows={4}
-          placeholder="Describe the rules this wallet must follow…"
-          className="w-full rounded-lg border border-zinc-700 bg-zinc-900/80 px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500 resize-none"
+          placeholder="Describe the rules this wallet must follow\u2026"
+          className="input-frontier w-full px-4 py-3 text-sm resize-none"
         />
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {EXAMPLE_MANDATES.map((ex, i) => (
             <button
               key={i}
               type="button"
               onClick={() => setMandate(ex)}
-              className="rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1 text-xs text-zinc-400 hover:border-zinc-500 hover:text-zinc-300 transition"
+              className="rounded-full border border-frontier-border bg-frontier-bg px-3 py-1 text-[10px] uppercase tracking-wider text-frontier-muted hover:border-frontier-lime/40 hover:text-frontier-lime transition"
             >
               Example {i + 1}
             </button>
@@ -138,7 +140,7 @@ export function AuditForm({ onReport }: Props) {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
           {error}
         </div>
       )}
@@ -146,12 +148,12 @@ export function AuditForm({ onReport }: Props) {
       <button
         type="submit"
         disabled={loading || (isConnected && (!walletAddress || mandate.trim().length < 10))}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-sky-900/30 hover:from-sky-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition"
+        className="btn-lime flex w-full items-center justify-center gap-2 px-6 py-3.5 text-xs shadow-lime-sm"
       >
         {loading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            {STEP_LABEL[step]}
+            <span className="normal-case tracking-normal">{STEP_LABEL[step]}</span>
           </>
         ) : !isConnected ? (
           <>Connect wallet to audit</>
@@ -163,8 +165,8 @@ export function AuditForm({ onReport }: Props) {
         )}
       </button>
 
-      <p className="text-center text-xs text-zinc-500">
-        Real on-chain data · Subjective judgment by GenLayer Intelligent Contract
+      <p className="text-center text-[10px] tracking-[0.14em] uppercase text-frontier-muted">
+        Real on-chain data \u00b7 Subjective judgment by GenLayer
       </p>
     </form>
   );

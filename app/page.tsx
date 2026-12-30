@@ -22,58 +22,54 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen frontier-grid">
       <Header />
 
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         {!report ? (
           <>
-            <div className="mb-10 text-center">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-                <span className="gradient-text">Audit any wallet</span>
-                <br />
-                <span className="text-zinc-100">against a written mandate</span>
+            <div className="mb-12 text-center sm:text-left">
+              <p className="kicker mb-5">00 \u2014 Wallet compliance \u00b7 GenLayer Studio</p>
+              <h2 className="hero-line text-4xl sm:text-5xl md:text-6xl">
+                <span className="hero-silver block">Audit the wallet.</span>
+                <span className="hero-lime block mt-1">Own the mandate.</span>
               </h2>
-              <p className="mt-4 text-zinc-400 max-w-xl mx-auto leading-relaxed">
-                Paste an address and describe the rules in plain English.
-                The app fetches real on-chain transactions, then GenLayer
-                validators judge each one against your mandate with AI consensus.
+              <p className="mt-6 max-w-xl text-sm sm:text-base text-frontier-muted leading-relaxed mx-auto sm:mx-0">
+                Paste an address and write the rules in plain English. Real on-chain
+                transactions are judged by GenLayer validators with AI consensus \u2014 not a
+                rigid rule engine.
               </p>
             </div>
 
-            <div className="glass rounded-2xl p-6 sm:p-8">
+            <div className="glass glass-hover rounded-2xl p-6 sm:p-8 transition">
               <AuditForm onReport={handleReport} />
             </div>
 
-            <div className="mt-12 grid gap-4 sm:grid-cols-3">
+            <div className="mt-14 grid gap-4 sm:grid-cols-3">
               {[
                 {
                   step: "01",
                   title: "Real data",
-                  desc: "The interface pulls actual on-chain transactions from public RPCs and explorers, then submits them for judgment.",
+                  desc: "Transactions pulled from public explorers, then submitted for judgment.",
                 },
                 {
                   step: "02",
                   title: "Natural language",
-                  desc: "Your mandate is free-form English. No rigid rule engine.",
+                  desc: "Your mandate is free-form English. No rigid rule DSL.",
                 },
                 {
                   step: "03",
-                  title: "GenLayer consensus",
-                  desc: "Multiple validators independently judge with LLMs (prompt_comparative). Score is computed in code.",
+                  title: "AI consensus",
+                  desc: "Validators judge independently. Score is computed on-chain in code.",
                 },
               ].map((item) => (
                 <div
                   key={item.step}
-                  className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4"
+                  className="rounded-xl border border-frontier-border bg-frontier-card/60 p-5 glass-hover transition"
                 >
-                  <div className="text-xs font-mono text-sky-500 mb-1">
-                    {item.step}
-                  </div>
-                  <div className="font-medium text-zinc-200">{item.title}</div>
-                  <p className="mt-1 text-xs text-zinc-500 leading-relaxed">
-                    {item.desc}
-                  </p>
+                  <div className="kicker mb-2 text-frontier-lime/80">{item.step}</div>
+                  <div className="font-medium text-white text-sm">{item.title}</div>
+                  <p className="mt-2 text-xs text-frontier-muted leading-relaxed">{item.desc}</p>
                 </div>
               ))}
             </div>
@@ -82,9 +78,9 @@ export default function HomePage() {
           <>
             <button
               onClick={reset}
-              className="mb-6 flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-200 transition"
+              className="mb-8 flex items-center gap-1.5 text-xs uppercase tracking-wider text-frontier-muted hover:text-frontier-lime transition"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               New audit
             </button>
             <AuditReportView report={report} txs={txs} />
@@ -92,8 +88,10 @@ export default function HomePage() {
         )}
       </main>
 
-      <footer className="border-t border-zinc-900 py-8 text-center text-xs text-zinc-600">
-        Wallet Audit · Built on GenLayer Intelligent Contracts ·
+      <footer className="border-t border-frontier-border py-10 text-center">
+        <p className="text-[11px] tracking-[0.14em] uppercase text-frontier-muted">
+          Wallet Audit \u00b7 GenLayer Intelligent Contracts
+        </p>
       </footer>
     </div>
   );

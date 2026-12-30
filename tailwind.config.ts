@@ -9,22 +9,30 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#f0f9ff",
-          100: "#e0f2fe",
-          200: "#bae6fd",
-          300: "#7dd3fc",
-          400: "#38bdf8",
-          500: "#0ea5e9",
-          600: "#0284c7",
-          700: "#0369a1",
-          800: "#075985",
-          900: "#0c4a6e",
+        frontier: {
+          bg: "#00020b",
+          surface: "#0a0e18",
+          card: "#0d121c",
+          border: "#1a2332",
+          muted: "#6b7280",
+          silver: "#c8cdd6",
+          lime: "#c8ff00",
+          "lime-dim": "#9abb00",
+          olive: "#6b7c2a",
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        sans: ["DM Sans", "system-ui", "sans-serif"],
+        display: ["Instrument Serif", "Georgia", "serif"],
+        mono: ["Geist Mono", "JetBrains Mono", "monospace"],
+      },
+      boxShadow: {
+        lime: "0 0 40px rgba(200, 255, 0, 0.15)",
+        "lime-sm": "0 0 20px rgba(200, 255, 0, 0.1)",
+      },
+      backgroundImage: {
+        "grid-perspective":
+          "linear-gradient(to bottom, transparent 0%, #00020b 85%), linear-gradient(rgba(200,255,0,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(200,255,0,0.04) 1px, transparent 1px)",
       },
     },
   },
