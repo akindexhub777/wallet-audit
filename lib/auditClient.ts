@@ -36,15 +36,40 @@ function buildPayload(transactions: TxSummary[]): { json: string; used: TxSummar
   throw new Error("Transactions data is too large to audit.");
 }
 
+// The hosted GenLayer Studio sometimes answers "Server busy: all execution slots occupied".
+// That is temporary, so read-only calls are retried a few times before giving up.
+const BUSY_PATTERN = /server busy|execution slots|timed out|timeout|fetch failed|network error/i;
+
+async function withRetry<T>(fn: () => Promise<T>, tries = 6): Promise<T> {
+  let lastError: any;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await fn();
+    } catch (e: any) {
+      lastError = e;
+      if (!BUSY_PATTERN.test(String(e?.message || e))) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 4000 * (i + 1)));
+    }
+  }
+  if (BUSY_PATTERN.test(String(lastError?.message || lastError))) {
+    throw new Error(
+      "GenLayer Studio is busy right now (all execution slots are taken). Please retry in a minute."
+    );
+  }
+  throw lastError;
+}
+
 // GenLayer Studio now requires every transaction to carry fees (genlayer-js >= 2).
 // The fee deposit is taken from the sender balance, so a test account is topped up first.
 async function estimateFees(client: any, args: string[]): Promise<any | undefined> {
   if (typeof client.estimateTransactionFeesForWrite !== "function") return undefined;
-  const est = await client.estimateTransactionFeesForWrite({
-    address: CONTRACT_ADDRESS,
-    functionName: "submit_audit",
-    args,
-  });
+  const est = await withRetry(() =>
+    client.estimateTransactionFeesForWrite({
+      address: CONTRACT_ADDRESS,
+      functionName: "submit_audit",
+      args,
+    })
+  );
   const fees: any = { distribution: est.distribution, feeValue: est.feeValue };
   if (est.messageAllocations) fees.messageAllocations = est.messageAllocations;
   return fees;
@@ -82,15 +107,18 @@ export async function runOnChainAudit(params: {
   // Remember the id of the previous audit of this account, to prove the new one is fresh.
   let prevId = -1;
   try {
-    const prevRaw = await client.readContract({
-      address: CONTRACT_ADDRESS,
-      functionName: "get_latest_audit_by_sender",
-      args: [account],
-    });
+    const prevRaw = await withRetry(() =>
+      client.readContract({
+        address: CONTRACT_ADDRESS,
+        functionName: "get_latest_audit_by_sender",
+        args: [account],
+      })
+    );
     const prev: any = typeof prevRaw === "string" ? JSON.parse(prevRaw) : prevRaw;
     if (prev && typeof prev.id === "number") prevId = prev.id;
-  } catch {
-    // no previous audit
+  } catch (e: any) {
+    // no previous audit, unless Studio was busy (then stop: the freshness check needs this value)
+    if (/busy/i.test(String(e?.message || e))) throw e;
   }
 
   const fees = await estimateFees(client, args);
@@ -108,22 +136,26 @@ export async function runOnChainAudit(params: {
   });
 
   onStep?.("judging");
-  const receipt = await client.waitForTransactionReceipt({
-    hash: txHash,
-    waitUntil: "decided",
-    retries: 120,
-  });
+  const receipt = await withRetry(() =>
+    client.waitForTransactionReceipt({
+      hash: txHash,
+      waitUntil: "decided",
+      retries: 120,
+    })
+  );
   if (receipt?.txExecutionResultName === "FINISHED_WITH_ERROR") {
     throw new Error("The contract rejected this audit. Check the address and the mandate, then retry.");
   }
 
   let parsed: OnChainReport | null = null;
   for (let attempt = 0; attempt < 8; attempt++) {
-    const raw = await client.readContract({
-      address: CONTRACT_ADDRESS,
-      functionName: "get_latest_audit_by_sender",
-      args: [account],
-    });
+    const raw = await withRetry(() =>
+      client.readContract({
+        address: CONTRACT_ADDRESS,
+        functionName: "get_latest_audit_by_sender",
+        args: [account],
+      })
+    );
     const candidate: any = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (candidate && candidate.transactions && typeof candidate.id === "number" && candidate.id > prevId) {
       parsed = candidate as OnChainReport;
@@ -160,7 +192,7 @@ export async function runOnChainAudit(params: {
 
   return {
     wallet,
-    mandate_summary: mandate.slice(0, 120) + (mandate.length > 120 ? "\u2026" : ""),
+    mandate_summary: mandate.slice(0, 120) + (mandate.length > 120 ? "…" : ""),
     overall_score: parsed.score,
     summary: parsed.summary,
     transactions: audited,
