@@ -29,14 +29,14 @@ export default function HomePage() {
         {!report ? (
           <>
             <div className="mb-12 text-center sm:text-left">
-              <p className="kicker mb-5">00 \u2014 Wallet compliance \u00b7 GenLayer Studio</p>
+              <p className="kicker mb-5">00 &mdash; Wallet compliance &middot; GenLayer Studio</p>
               <h2 className="hero-line text-4xl sm:text-5xl md:text-6xl">
                 <span className="hero-silver block">Audit the wallet.</span>
                 <span className="hero-lime block mt-1">Own the mandate.</span>
               </h2>
               <p className="mt-6 max-w-xl text-sm sm:text-base text-frontier-muted leading-relaxed mx-auto sm:mx-0">
                 Paste an address and write the rules in plain English. Real on-chain
-                transactions are judged by GenLayer validators with AI consensus \u2014 not a
+                transactions are judged by GenLayer validators with AI consensus &mdash; not a
                 rigid rule engine.
               </p>
             </div>
@@ -90,7 +90,7 @@ export default function HomePage() {
 
       <footer className="border-t border-frontier-border py-10 text-center">
         <p className="text-[11px] tracking-[0.14em] uppercase text-frontier-muted">
-          Wallet Audit \u00b7 GenLayer Intelligent Contracts
+          Wallet Audit &middot; GenLayer Intelligent Contracts
         </p>
       </footer>
     </div>
