@@ -79,6 +79,20 @@ export async function runOnChainAudit(params: {
     account: account as any,
   });
 
+  // Remember the id of the previous audit of this account, to prove the new one is fresh.
+  let prevId = -1;
+  try {
+    const prevRaw = await client.readContract({
+      address: CONTRACT_ADDRESS,
+      functionName: "get_latest_audit_by_sender",
+      args: [account],
+    });
+    const prev: any = typeof prevRaw === "string" ? JSON.parse(prevRaw) : prevRaw;
+    if (prev && typeof prev.id === "number") prevId = prev.id;
+  } catch {
+    // no previous audit
+  }
+
   const fees = await estimateFees(client, args);
   if (fees && fees.feeValue) {
     await topUp(account, BigInt(fees.feeValue));
@@ -103,15 +117,24 @@ export async function runOnChainAudit(params: {
     throw new Error("The contract rejected this audit. Check the address and the mandate, then retry.");
   }
 
-  const raw = await client.readContract({
-    address: CONTRACT_ADDRESS,
-    functionName: "get_latest_audit_by_sender",
-    args: [account],
-  });
-
-  const parsed: OnChainReport = typeof raw === "string" ? JSON.parse(raw) : (raw as any);
-  if (!parsed || !parsed.transactions) {
-    throw new Error("The contract returned no audit. The validators may not have reached consensus.");
+  let parsed: OnChainReport | null = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const raw = await client.readContract({
+      address: CONTRACT_ADDRESS,
+      functionName: "get_latest_audit_by_sender",
+      args: [account],
+    });
+    const candidate: any = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (candidate && candidate.transactions && typeof candidate.id === "number" && candidate.id > prevId) {
+      parsed = candidate as OnChainReport;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+  }
+  if (!parsed) {
+    throw new Error(
+      "The new audit was not recorded on-chain. The validators may not have reached consensus. Please retry."
+    );
   }
 
   const descByHash = new Map(used.map((t) => [t.hash, t.description || ""]));
@@ -137,7 +160,7 @@ export async function runOnChainAudit(params: {
 
   return {
     wallet,
-    mandate_summary: mandate.slice(0, 120) + (mandate.length > 120 ? "…" : ""),
+    mandate_summary: mandate.slice(0, 120) + (mandate.length > 120 ? "\u2026" : ""),
     overall_score: parsed.score,
     summary: parsed.summary,
     transactions: audited,
