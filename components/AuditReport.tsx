@@ -52,7 +52,7 @@ export function AuditReportView({ report }: Props) {
   return (
     <div className="space-y-6">
       <div className="glass rounded-2xl p-6 sm:p-8">
-        <p className="kicker mb-4">01 \u2014 Audit report</p>
+        <p className="kicker mb-4">01 &mdash; Audit report</p>
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
           <ScoreRing score={report.overall_score} />
           <div className="flex-1 space-y-2">
@@ -81,7 +81,7 @@ export function AuditReportView({ report }: Props) {
       </div>
 
       <div className="glass rounded-2xl p-6 sm:p-8">
-        <h3 className="kicker mb-4">02 \u2014 Transaction verdicts</h3>
+        <h3 className="kicker mb-4">02 &mdash; Transaction verdicts</h3>
         <div className="space-y-3">
           {report.transactions.map((tx, i) => {
             const cfg = verdictConfig[tx.verdict];
@@ -124,7 +124,7 @@ export function AuditReportView({ report }: Props) {
         <div className="glass rounded-2xl p-6 sm:p-8">
           <h3 className="kicker mb-4 flex items-center gap-2">
             <Lightbulb className="h-3.5 w-3.5 text-frontier-lime" />
-            03 \u2014 Recommendations
+            03 &mdash; Recommendations
           </h3>
           <ul className="space-y-2">
             {report.recommendations.map((rec, i) => (
