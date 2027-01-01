@@ -6,7 +6,7 @@ import type { TxSummary } from "./genlayer";
 // The call is made from the visitor's browser first: explorers often block
 // requests that come from cloud servers (403), but accept normal browsers.
 const BLOCKSCOUT = "https://eth.blockscout.com";
-const MAX_TX = 15;
+const MAX_TX = 10;
 
 function short(addr: string): string {
   return addr ? addr.slice(0, 8) + "…" + addr.slice(-4) : "unknown";

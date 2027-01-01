@@ -38,22 +38,26 @@ function buildPayload(transactions: TxSummary[]): { json: string; used: TxSummar
 
 // The hosted GenLayer Studio sometimes answers "Server busy: all execution slots occupied".
 // That is temporary, so read-only calls are retried a few times before giving up.
-const BUSY_PATTERN = /server busy|execution slots|timed out|timeout|fetch failed|network error/i;
+const BUSY_PATTERN = /server busy|execution slots|llm_execution_error|timed out|timeout|fetch failed|network error/i;
 
-async function withRetry<T>(fn: () => Promise<T>, tries = 6): Promise<T> {
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  tries = 6,
+  pattern: RegExp = BUSY_PATTERN
+): Promise<T> {
   let lastError: any;
   for (let i = 0; i < tries; i++) {
     try {
       return await fn();
     } catch (e: any) {
       lastError = e;
-      if (!BUSY_PATTERN.test(String(e?.message || e))) throw e;
+      if (!pattern.test(String(e?.message || e))) throw e;
       await new Promise((resolve) => setTimeout(resolve, 4000 * (i + 1)));
     }
   }
-  if (BUSY_PATTERN.test(String(lastError?.message || lastError))) {
+  if (pattern.test(String(lastError?.message || lastError))) {
     throw new Error(
-      "GenLayer Studio is busy right now (all execution slots are taken). Please retry in a minute."
+      "GenLayer Studio is overloaded right now (no free execution slot, or the AI model did not answer). Please retry in a minute."
     );
   }
   throw lastError;
@@ -118,7 +122,7 @@ export async function runOnChainAudit(params: {
     if (prev && typeof prev.id === "number") prevId = prev.id;
   } catch (e: any) {
     // no previous audit, unless Studio was busy (then stop: the freshness check needs this value)
-    if (/busy/i.test(String(e?.message || e))) throw e;
+    if (/busy|overloaded/i.test(String(e?.message || e))) throw e;
   }
 
   const fees = await estimateFees(client, args);
@@ -127,13 +131,18 @@ export async function runOnChainAudit(params: {
   }
 
   onStep?.("signing");
-  const txHash = await client.writeContract({
-    address: CONTRACT_ADDRESS,
-    functionName: "submit_audit",
-    args,
-    value: BigInt(0),
-    ...(fees ? { fees } : {}),
-  });
+  const txHash = await withRetry(
+    () =>
+      client.writeContract({
+        address: CONTRACT_ADDRESS,
+        functionName: "submit_audit",
+        args,
+        value: BigInt(0),
+        ...(fees ? { fees } : {}),
+      }),
+    4,
+    /server busy|execution slots/i
+  );
 
   onStep?.("judging");
   const receipt = await withRetry(() =>
