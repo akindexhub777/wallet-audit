@@ -5,6 +5,7 @@ import { useWallet } from "./WalletProvider";
 import { Search, Loader2 } from "lucide-react";
 import type { AuditReport, TxSummary } from "@/lib/genlayer";
 import { runOnChainAudit } from "@/lib/auditClient";
+import { fetchTransactions } from "@/lib/explorerClient";
 
 type Props = { onReport: (report: AuditReport, txs: TxSummary[]) => void };
 
@@ -18,9 +19,9 @@ type Step = "idle" | "fetching" | "signing" | "judging";
 
 const STEP_LABEL: Record<Step, string> = {
   idle: "",
-  fetching: "Fetching real transactions\u2026",
-  signing: "Confirm the transaction in MetaMask\u2026",
-  judging: "GenLayer validators judging (this can take a minute or two)\u2026",
+  fetching: "Fetching real transactions…",
+  signing: "Confirm the transaction in MetaMask…",
+  judging: "GenLayer validators judging (this can take a minute or two)…",
 };
 
 export function AuditForm({ onReport }: Props) {
@@ -59,16 +60,7 @@ export function AuditForm({ onReport }: Props) {
         await ensureNetwork();
       }
 
-      const txsRes = await fetch("/api/txs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ address: walletAddress }),
-      });
-      if (!txsRes.ok) {
-        const data = await txsRes.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to fetch transactions");
-      }
-      const { transactions } = (await txsRes.json()) as { transactions: TxSummary[] };
+      const transactions = await fetchTransactions(walletAddress);
 
       const report = await runOnChainAudit({
         account,
@@ -99,7 +91,7 @@ export function AuditForm({ onReport }: Props) {
             type="text"
             value={walletAddress}
             onChange={(e) => setWalletAddress(e.target.value)}
-            placeholder="0x\u2026"
+            placeholder="0x…"
             className="input-frontier flex-1 px-4 py-3 font-mono text-sm"
           />
           {isConnected && (
@@ -122,7 +114,7 @@ export function AuditForm({ onReport }: Props) {
           value={mandate}
           onChange={(e) => setMandate(e.target.value)}
           rows={4}
-          placeholder="Describe the rules this wallet must follow\u2026"
+          placeholder="Describe the rules this wallet must follow…"
           className="input-frontier w-full px-4 py-3 text-sm resize-none"
         />
         <div className="mt-3 flex flex-wrap gap-2">
@@ -166,7 +158,7 @@ export function AuditForm({ onReport }: Props) {
       </button>
 
       <p className="text-center text-[10px] tracking-[0.14em] uppercase text-frontier-muted">
-        Real on-chain data \u00b7 Subjective judgment by GenLayer
+        Real on-chain data · Subjective judgment by GenLayer
       </p>
     </form>
   );
